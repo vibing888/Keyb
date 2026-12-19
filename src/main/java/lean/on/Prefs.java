@@ -5,7 +5,9 @@ import android.content.SharedPreferences;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.View;
+import android.util.TypedValue;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -37,8 +39,8 @@ public class Prefs extends Activity {
         colors("cOff", Kb.DEF_OFF);
         head("Symbol");
         choice("sym", "\u2328", "K", "None");
-        head("Size");
-        slider("size", 32, 80, Kb.DEF_SIZE, " dp");
+        head("Button size");
+        resize();
         head("Opacity");
         slider("alpha", 30, 100, Kb.DEF_ALPHA, " %");
         head("Automatic");
@@ -91,6 +93,53 @@ public class Prefs extends Activity {
             row.addView(v, l);
         }
         col.addView(row);
+    }
+
+    /** Resize row: [-] live preview of the button [+], plus a slider. All stay in step. */
+    private void resize() {
+        int min = 32, max = 80;
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(android.view.Gravity.CENTER);
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.OVAL);
+        d.setColor(p.getInt("cOn", Kb.DEF_ON));
+        d.setStroke(dp(1), 0x809E9E9E);
+        TextView dot = new TextView(this);
+        dot.setGravity(android.view.Gravity.CENTER);
+        dot.setText(Kb.SYMBOLS[p.getInt("sym", 0)]);
+        dot.setTextColor(Kb.ink(p.getInt("cOn", Kb.DEF_ON)));
+        dot.setBackground(d);
+        FrameLayout box = new FrameLayout(this); // fixed space so the row doesn't jump
+        box.addView(dot, new FrameLayout.LayoutParams(0, 0, android.view.Gravity.CENTER));
+        Button minus = new Button(this), plus = new Button(this);
+        minus.setText("\u2212");
+        plus.setText("+");
+        minus.setTextSize(22);
+        plus.setTextSize(22);
+        row.addView(minus, new LinearLayout.LayoutParams(dp(64), dp(56)));
+        row.addView(box, new LinearLayout.LayoutParams(dp(max + 24), dp(max + 8)));
+        row.addView(plus, new LinearLayout.LayoutParams(dp(64), dp(56)));
+        col.addView(row);
+        SeekBar s = new SeekBar(this);
+        s.setMax(max - min);
+        s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar b, int v, boolean user) {
+                int px = dp(v + min);
+                FrameLayout.LayoutParams l = (FrameLayout.LayoutParams) dot.getLayoutParams();
+                l.width = l.height = px;
+                dot.setLayoutParams(l);
+                dot.setTextSize(TypedValue.COMPLEX_UNIT_PX, px * 0.45f);
+                p.edit().putInt("size", v + min).apply();
+            }
+            @Override public void onStartTrackingTouch(SeekBar b) {}
+            @Override public void onStopTrackingTouch(SeekBar b) {}
+        });
+        s.setProgress(p.getInt("size", Kb.DEF_SIZE) - min);
+        if (s.getProgress() == 0) s.setProgress(1); // force first draw
+        s.setProgress(p.getInt("size", Kb.DEF_SIZE) - min);
+        minus.setOnClickListener(v -> s.setProgress(s.getProgress() - 4));
+        plus.setOnClickListener(v -> s.setProgress(s.getProgress() + 4));
+        col.addView(s);
     }
 
     private void choice(String key, String... opts) {
