@@ -52,7 +52,7 @@ public class Kb extends AccessibilityService implements SharedPreferences.OnShar
     private WindowManager.LayoutParams lp;
     private TextView btn;
     private View menu, ask;
-    private boolean on, auto, shown, dragged, longed, autoOff, keep;
+    private boolean on, auto, shown, dragged, longed, autoOff, keep, menuOn;
     private int grace;
     private int slop, sx, sy;
     private float rx, ry;
@@ -116,6 +116,8 @@ public class Kb extends AccessibilityService implements SharedPreferences.OnShar
             if (shown) { wm.removeView(btn); shown = false; }
             return;
         }
+        menuOn = p.getBoolean("menu", true);
+        if (!menuOn) closeMenu();
         autoOff = p.getBoolean("auto", true);
         grace = p.getInt("grace", 3) * 1000;
         keep = p.getBoolean("keep", true);
@@ -158,7 +160,7 @@ public class Kb extends AccessibilityService implements SharedPreferences.OnShar
             case MotionEvent.ACTION_DOWN:
                 sx = lp.x; sy = lp.y; rx = e.getRawX(); ry = e.getRawY();
                 dragged = longed = false;
-                h.postDelayed(longPress, ViewConfiguration.getLongPressTimeout());
+                if (menuOn) h.postDelayed(longPress, ViewConfiguration.getLongPressTimeout());
                 return true;
             case MotionEvent.ACTION_MOVE:
                 int dx = (int) (e.getRawX() - rx), dy = (int) (e.getRawY() - ry);

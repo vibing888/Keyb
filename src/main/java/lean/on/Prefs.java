@@ -33,6 +33,14 @@ public class Prefs extends Activity {
         s.addView(col);
         setContentView(s);
 
+        head("Features (switch any off)");
+        toggle("menu", "Long-press menu (Settings, Close)");
+        toggle("auto", "Auto-off: turn keyboard off while touching the screen");
+        head("Turn keyboard back on after");
+        slider("grace", 1, 10, 3, " s");
+        toggle("keep", "Keep real typing done while off, offer it when I tap a text box");
+        toggle("snap", "Snap to screen edge after moving");
+        toggle("haptic", "Vibrate when tapped");
         head("Colour when keyboard is ON");
         colors("cOn", Kb.DEF_ON);
         head("Colour when keyboard is OFF");
@@ -43,24 +51,30 @@ public class Prefs extends Activity {
         resize();
         head("Opacity");
         slider("alpha", 30, 100, Kb.DEF_ALPHA, " %");
-        head("Automatic");
-        toggle("auto", "Turn keyboard off while touching the screen");
-        head("Turn keyboard back on after");
-        slider("grace", 1, 10, 3, " s");
-        toggle("keep", "Keep real typing done while off, and offer it when I tap a text box");
-        head("Behaviour");
-        toggle("snap", "Snap to screen edge after moving");
-        toggle("haptic", "Vibrate when tapped");
-        Button r = new Button(this);
-        r.setText("Reset position");
-        r.setOnClickListener(v -> p.edit().remove("x").remove("y").apply());
-        col.addView(r);
-        TextView note = text("Only physical keyboards are blocked. Long-press the button for this menu; "
-                + "\"Close\" hides it and turns the keyboard back on. Open LeanOn to bring it back. "
+        head("Reset");
+        button("Reset position", () -> p.edit().remove("x").remove("y").apply());
+        button("Reset to basic on/off switch", () -> {
+            // Basic = white/dark grey button, default size and symbol, every new feature off.
+            // Keeps the button's position and current on/off state.
+            p.edit().remove("cOn").remove("cOff").remove("sym").remove("size").remove("alpha").remove("grace")
+                    .putBoolean("menu", false).putBoolean("auto", false).putBoolean("keep", false)
+                    .putBoolean("snap", false).putBoolean("haptic", false).apply();
+            recreate();
+        });
+        TextView note = text("Only physical keyboards are blocked. Settings also open from the LeanOn Test app icon. "
+                + "\"Close\" in the long-press menu hides the button and turns the keyboard back on; "
+                + "open LeanOn Test to bring it back. "
                 + "Kept typing stays in memory only, is never saved or sent, is never offered in password boxes, "
                 + "and is forgotten after 2 minutes.", 13);
         note.setPadding(0, dp(24), 0, 0);
         note.setAlpha(0.6f);
+    }
+
+    private void button(String t, Runnable r) {
+        Button b = new Button(this);
+        b.setText(t);
+        b.setOnClickListener(v -> r.run());
+        col.addView(b);
     }
 
     private TextView text(String t, float size) {
