@@ -4,7 +4,7 @@ android {
     namespace = "lean.on"
     compileSdk = 35
     defaultConfig {
-        applicationId = "lean.on"
+        applicationId = "lean.on.test" // installs next to the basic app, never replaces it
         minSdk = 24
         targetSdk = 35
         versionCode = 1

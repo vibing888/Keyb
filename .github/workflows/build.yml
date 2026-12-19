@@ -1,10 +1,10 @@
 name: build
 on:
   push:
-    branches: [main]
+    branches: [test]
   workflow_dispatch:
 permissions: {}            # nothing by default
-concurrency: { group: build, cancel-in-progress: true }
+concurrency: { group: "build-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -20,13 +20,15 @@ jobs:
         with: { gradle-version: "8.14.3" }
       - run: |
           gradle assembleRelease
-          cp build/outputs/apk/release/*.apk LeanOn.apk
-          sha256sum LeanOn.apk | tee LeanOn.apk.sha256
+          cp build/outputs/apk/release/*.apk LeanOn-Test.apk
+          sha256sum LeanOn-Test.apk | tee LeanOn-Test.apk.sha256
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          tag_name: latest
-          name: LeanOn (latest build)
+          tag_name: test
+          target_commitish: test
+          name: LeanOn TEST build (not the basic version)
           files: |
-            LeanOn.apk
-            LeanOn.apk.sha256
-          make_latest: true
+            LeanOn-Test.apk
+            LeanOn-Test.apk.sha256
+          prerelease: true
+          make_latest: false

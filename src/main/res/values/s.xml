@@ -1,3 +1,3 @@
 <resources>
-    <string name="d">Shows a floating keyboard button. Tap it to switch your external (Bluetooth or USB) keyboard on or off. Key presses are only blocked or passed on: nothing is read, stored or sent anywhere.</string>
+    <string name="d">TEST VERSION. Floating button that switches your external (Bluetooth or USB) keyboard on or off, and can turn it off automatically while you touch the screen. Typing done while it is off can be kept in memory (never saved or sent, never in password boxes, forgotten after 2 minutes) and typed into a text box when you tap one.</string>
 </resources>
