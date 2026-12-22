@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
+import android.hardware.input.InputManager;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
@@ -33,7 +34,8 @@ import android.widget.TextView;
  * and offered when a text box is tapped.
  * All looks come from SharedPreferences and update live. Everything runs on the main thread.
  */
-public class Kb extends AccessibilityService implements SharedPreferences.OnSharedPreferenceChangeListener {
+public class Kb extends AccessibilityService
+        implements SharedPreferences.OnSharedPreferenceChangeListener, InputManager.InputDeviceListener {
     static final int[] COLORS = {0xFFFFFFFF, 0xFF424242, 0xFF000000, 0xFF1E88E5, 0xFF43A047, 0xFFE53935, 0xFFFB8C00, 0xFF8E24AA};
     static final String[] SYMBOLS = {"\u2328", "K", ""};
     static final int DEF_ON = 0xFFFFFFFF, DEF_OFF = 0xFF424242, DEF_SIZE = 48, DEF_ALPHA = 100;
@@ -49,6 +51,7 @@ public class Kb extends AccessibilityService implements SharedPreferences.OnShar
     private final Runnable askTimeout = () -> { closeAsk(); typing.clear(); };
     private SharedPreferences p;
     private WindowManager wm;
+    private InputManager im;
     private WindowManager.LayoutParams lp;
     private TextView btn;
     private View menu, ask;
@@ -70,13 +73,15 @@ public class Kb extends AccessibilityService implements SharedPreferences.OnShar
         btn.setBackground(bg);
         btn.setOnTouchListener(this::onTouch);
         p.registerOnSharedPreferenceChangeListener(this);
+        im = getSystemService(InputManager.class);
+        im.registerInputDeviceListener(this, h); // keyboard plugged in or out (USB or Bluetooth)
         apply();
     }
 
     /** Swallow physical keyboard presses while blocked, feeding them to the typing detector. Hot path. */
     @Override protected boolean onKeyEvent(KeyEvent e) {
         InputDevice d = e.getDevice();
-        if (d == null || d.isVirtual() || d.getKeyboardType() != InputDevice.KEYBOARD_TYPE_ALPHABETIC) return false;
+        if (!isKeyboard(d)) return false;
         int code = e.getKeyCode();
         boolean mod = KeyEvent.isModifierKey(code);
         if (e.getAction() == KeyEvent.ACTION_UP) { // never swallow a release: no stuck keys
@@ -107,7 +112,7 @@ public class Kb extends AccessibilityService implements SharedPreferences.OnShar
 
     /** Reads every setting into the button, then adds, updates or removes it. */
     private void apply() {
-        if (p.getBoolean("hidden", false)) {
+        if (p.getBoolean("hidden", false) || (p.getBoolean("plug", true) && !keyboardConnected())) {
             setOn(true); // never leave the keyboard blocked behind a hidden button
             stopAuto();
             closeAsk();
@@ -134,6 +139,26 @@ public class Kb extends AccessibilityService implements SharedPreferences.OnShar
         if (shown) wm.updateViewLayout(btn, lp);
         else { wm.addView(btn, lp); shown = true; }
     }
+
+    private static boolean isKeyboard(InputDevice d) {
+        return d != null && !d.isVirtual() && d.getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC
+                && (Build.VERSION.SDK_INT < 29 || d.isExternal()); // USB or Bluetooth, never a built-in device
+    }
+
+    private static boolean keyboardConnected() {
+        for (int id : InputDevice.getDeviceIds()) if (isKeyboard(InputDevice.getDevice(id))) return true;
+        return false;
+    }
+
+    /** Keyboard plugged in: show the button again (even after Close). */
+    @Override public void onInputDeviceAdded(int id) {
+        if (p.getBoolean("plug", true) && isKeyboard(InputDevice.getDevice(id)) && p.getBoolean("hidden", false))
+            p.edit().putBoolean("hidden", false).apply(); // triggers apply()
+        else apply();
+    }
+
+    @Override public void onInputDeviceRemoved(int id) { apply(); }
+    @Override public void onInputDeviceChanged(int id) { apply(); }
 
     private void paint() {
         boolean live = on && !auto;
@@ -328,6 +353,7 @@ public class Kb extends AccessibilityService implements SharedPreferences.OnShar
         h.removeCallbacksAndMessages(null);
         typing.clear();
         closeAsk();
+        if (im != null) im.unregisterInputDeviceListener(this);
         if (p != null) p.unregisterOnSharedPreferenceChangeListener(this);
         closeMenu();
         if (shown) wm.removeView(btn);

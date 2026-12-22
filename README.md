@@ -27,5 +27,5 @@ A floating button that switches your external (Bluetooth/USB) keyboard on and of
 
 ## Versions
 - **Basic** (`main` branch, release `latest`, `LeanOn.apk`): the simple on/off button. Kept as-is.
-- **Test** (`test` branch, release `test`, `LeanOn-Test.apk`, app id `lean.on.test`): installs as a separate "LeanOn Test" app next to the basic one. Adds long-press menu, settings, auto-off while touching the screen, and keeping real typing done while off. Turn on only one of the two in Accessibility settings at a time.
+- **Test** (`test` branch, release `test`, `LeanOn-Test.apk`, app id `lean.on.test`): installs as a separate "LeanOn Test" app next to the basic one. Adds: button appears automatically when a USB or Bluetooth keyboard is connected (and hides when it is removed), long-press menu, settings, auto-off while touching the screen, and keeping real typing done while off. Turn on only one of the two in Accessibility settings at a time.
 - The test app can read text boxes (needed to type kept text into them). Kept typing stays in memory only, is never saved or sent (no internet permission), is never offered in password boxes, and is forgotten after 2 minutes. It can be switched off in Settings.

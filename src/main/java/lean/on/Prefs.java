@@ -34,6 +34,7 @@ public class Prefs extends Activity {
         setContentView(s);
 
         head("Features (switch any off)");
+        toggle("plug", "Show button only while a keyboard is connected (appears when you plug one in)");
         toggle("menu", "Long-press menu (Settings, Close)");
         toggle("auto", "Auto-off: turn keyboard off while touching the screen");
         head("Turn keyboard back on after");
@@ -57,7 +58,7 @@ public class Prefs extends Activity {
             // Basic = white/dark grey button, default size and symbol, every new feature off.
             // Keeps the button's position and current on/off state.
             p.edit().remove("cOn").remove("cOff").remove("sym").remove("size").remove("alpha").remove("grace")
-                    .putBoolean("menu", false).putBoolean("auto", false).putBoolean("keep", false)
+                    .putBoolean("plug", false).putBoolean("menu", false).putBoolean("auto", false).putBoolean("keep", false)
                     .putBoolean("snap", false).putBoolean("haptic", false).apply();
             recreate();
         });
